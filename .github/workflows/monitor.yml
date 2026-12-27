@@ -28,8 +28,10 @@ jobs:
 
       - name: Check Minecraft server
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+  BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+  CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+  FRIEND_SERVER_ADDRESS: ${{ secrets.FRIEND_SERVER_ADDRESS }}
+  
         run: python bot.py
 
       - name: Save server status
