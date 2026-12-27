@@ -4,29 +4,36 @@ import json
 import urllib.request
 import urllib.parse
 
-SERVER = "EmraldbroServ.aternos.me:32161"
-API_URL = (
-    "https://api.mcstatus.io/v2/status/java/"
-    + urllib.parse.quote(SERVER, safe=":")
-    + "?query=false&timeout=5"
-)
-
 TOKEN = os.environ["BOT_TOKEN"]
 CHANNEL = os.environ["CHANNEL_ID"]
 
 STATE_FILE = "state.json"
 
+SERVERS = {
+    "Aternos": "EmraldbroServ.aternos.me:32161",
+    "Сервер друга": os.getenv("FRIEND_SERVER_ADDRESS", "").strip()
+}
 
-def get_server_status():
+
+def get_server_status(address):
+    encoded = urllib.parse.quote(address, safe=":")
+    url = (
+        f"https://api.mcstatus.io/v2/status/java/"
+        f"{encoded}?query=false&timeout=5"
+    )
+
     request = urllib.request.Request(
-        API_URL,
-        headers={"User-Agent": "EmraldServerMonitor/1.0"}
+        url,
+        headers={"User-Agent": "EmraldMonitor/1.0"}
     )
 
     with urllib.request.urlopen(request, timeout=15) as response:
         data = json.loads(response.read().decode("utf-8"))
 
-    return bool(data["online"])
+    if "online" not in data:
+        raise RuntimeError("Invalid API response")
+
+    return data["online"] is True
 
 
 def send_message(message):
@@ -40,8 +47,7 @@ def send_message(message):
     request = urllib.request.Request(
         url,
         data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST"
+        headers={"Content-Type": "application/json"}
     )
 
     with urllib.request.urlopen(request, timeout=15) as response:
@@ -51,38 +57,69 @@ def send_message(message):
         raise RuntimeError("Telegram message failed")
 
 
+def load_states():
+    if not os.path.exists(STATE_FILE):
+        return {}
+
+    with open(STATE_FILE, "r") as file:
+        data = json.load(file)
+
+    # Migrate the old single-server state.
+    if "online" in data:
+        return {"Aternos": {"online": data["online"]}}
+
+    return data.get("servers", {})
+
+
 def main():
-    online = get_server_status()
+    previous_states = load_states()
+    new_states = {}
 
-    previous = None
+    for name, address in SERVERS.items():
 
-    if os.path.exists(STATE_FILE):
-        with open(STATE_FILE, "r") as file:
-            previous = json.load(file).get("online")
+        if not address:
+            print(f"Skipped {name}: address not configured")
+            continue
 
-    if previous is None:
-        print("Initial status:", online)
+        online = get_server_status(address)
 
-    elif online != previous:
-        if online:
-            message = (
-                "🟢 MINECRAFT SERVER ONLINE!\n\n"
-                "Сервер EmraldBroServ запущено!\n\n"
-                f"IP: {SERVER}\n"
-                "Заходьте грати! 🎮"
-            )
-        else:
-            message = (
-                "🔴 MINECRAFT SERVER OFFLINE!\n\n"
-                "Сервер EmraldBroServ більше недоступний.\n\n"
-                f"IP: {SERVER}"
-            )
+        previous = previous_states.get(name, {}).get("online")
 
-        send_message(message)
-        print("Status changed:", online)
+        print(f"{name}: {'ONLINE' if online else 'OFFLINE'}")
+
+        if previous is None:
+            print(f"Initial status for {name}: {online}")
+
+            # Notify if a newly added server is already online.
+            if online:
+                send_message(
+                    f"🟢 {name} ONLINE!\n\n"
+                    f"IP: {address}\n"
+                    "Заходьте грати! 🎮"
+                )
+
+        elif online != previous:
+
+            if online:
+                message = (
+                    f"🟢 {name} ONLINE!\n\n"
+                    f"IP: {address}\n"
+                    "Заходьте грати! 🎮"
+                )
+            else:
+                message = (
+                    f"🔴 {name} OFFLINE!\n\n"
+                    f"IP: {address}\n"
+                    "Сервер більше недоступний."
+                )
+
+            send_message(message)
+            print(f"Status changed for {name}: {online}")
+
+        new_states[name] = {"online": online}
 
     with open(STATE_FILE, "w") as file:
-        json.dump({"online": online}, file)
+        json.dump({"servers": new_states}, file, indent=2)
 
 
 if __name__ == "__main__":
