@@ -30,7 +30,9 @@ jobs:
         env:
   BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
   CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-  FRIEND_SERVER_ADDRESS: ${{ secrets.FRIEND_SERVER_ADDRESS }}
+  MY_SERVER_ADDRESS: ${{ secrets.MY_SERVER_ADDRESS }}
+  FRIEND1_SERVER_ADDRESS: ${{ secrets.FRIEND1_SERVER_ADDRESS }}
+  FRIEND2_SERVER_ADDRESS: ${{ secrets.FRIEND2_SERVER_ADDRESS }}
   
         run: python bot.py
 
