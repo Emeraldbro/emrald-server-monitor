@@ -10,8 +10,10 @@ CHANNEL = os.environ["CHANNEL_ID"]
 STATE_FILE = "state.json"
 
 SERVERS = {
-    "Aternos": "EmraldbroServ.aternos.me:32161",
-    "Сервер друга": os.getenv("FRIEND_SERVER_ADDRESS", "").strip()
+    "Мій сервер": os.getenv("MY_SERVER_ADDRESS", "").strip(),
+    "Сервер друга №1": os.getenv("FRIEND1_SERVER_ADDRESS", "").strip(),
+    "Сервер друга №2": os.getenv("FRIEND2_SERVER_ADDRESS", "").strip()
+}
 }
 
 
